@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'image_transcode.dart';
 
 class ApiService {
   /// Called when an authenticated request is rejected with 401 — the stored
@@ -118,9 +119,10 @@ class ApiService {
   static Future<String> uploadFile(File file) async {
     final headers = await _getHeaders(json: false);
 
+    final _t = await ImageTranscode.fileForUpload(file);
     final request = http.MultipartRequest('POST', _uri('/api/mobile/upload'))
       ..headers.addAll(headers)
-      ..files.add(await http.MultipartFile.fromPath('file', file.path));
+      ..files.add(http.MultipartFile.fromBytes('file', _t.bytes, filename: _t.filename));
 
     final streamed = await request.send();
     final response = await http.Response.fromStream(streamed);
